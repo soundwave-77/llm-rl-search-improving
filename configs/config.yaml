@@ -1,0 +1,97 @@
+dataset:
+  train_path: ../data/esci_train.parquet
+  test_path: ../data/esci_test.parquet
+
+artifacts:
+  root_dir: ../artifacts
+  bm25_index_dir: ../artifacts/indexes/bm25
+  results_dir: ../artifacts/results
+
+runtime:
+  cache_root: /var/local/vekirienko/.cache
+
+retrieval:
+  top_k: 10
+  query_batch_size: 128
+
+llm:
+  model_name: Qwen/Qwen3-4B
+  dtype: bfloat16
+
+training_llm_params:
+  max_seq_length: 2048
+  gpu_memory_utilization: 0.6
+  fast_inference: true
+
+inference_llm_params:
+  max_model_len: 2048
+  max_num_seqs: 64
+  gpu_memory_utilization: 0.9
+
+api_llm:
+  model_name: deepseek/deepseek-v4-pro
+  base_url: https://api.vsellm.ru/v1
+  api_key: ""
+  timeout_seconds: 60
+  max_retries: 2
+
+generation:
+  max_completion_tokens: 1024
+  enable_thinking: true
+  sampling:
+    temperature: 0.6
+    top_p: 1.0
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+reward_metrics:
+  - format
+  - ndcg
+reward_weights:
+  format: 0.1
+  ndcg: 0.9
+ndcg_reward_mode: diff
+
+trackio:
+  project: deep_retrieval
+  project_name: deep_retrieval
+
+best_train_reward:
+  metric_name: reward
+  min_step: 0
+  greater_is_better: true
+
+trainer_kwargs:
+  max_steps: 5000
+  output_dir: /var/local/vekirienko/deep_retrieval/artifacts/runs
+  logging_dir: /var/local/vekirienko/deep_retrieval/artifacts/runs
+  learning_rate: 5.0e-6
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  per_device_train_batch_size: 32
+  gradient_accumulation_steps: 1
+  num_generations: 4
+  num_train_epochs: 3
+  max_completion_length: 1024
+  loss_type: grpo
+  importance_sampling_level: sequence
+  lr_scheduler_type: cosine
+  report_to: trackio
+  save_strategy: "no"
+  logging_strategy: steps
+  logging_steps: 50
+  bf16: true
+  gradient_checkpointing: unsloth
+  load_best_model_at_end: false
+  save_total_limit: 1
